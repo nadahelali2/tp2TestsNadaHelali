@@ -22,7 +22,7 @@ public class Test4Embeddings {
                         .apiKey(cle)
                         .modelName("gemini-embedding-001")
                         .taskType(GoogleGenAiEmbeddingModel.TaskTypeEnum.SEMANTIC_SIMILARITY)
-                        .timeout(Duration.ofMillis(100))
+                        .timeout(Duration.ofSeconds(60))
                         .build();
 
         String[][] couples = {
