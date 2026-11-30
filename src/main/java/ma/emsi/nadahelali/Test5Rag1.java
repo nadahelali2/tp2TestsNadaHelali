@@ -5,6 +5,8 @@ import dev.langchain4j.data.document.loader.FileSystemDocumentLoader;
 import dev.langchain4j.data.segment.TextSegment;
 import dev.langchain4j.memory.chat.MessageWindowChatMemory;
 import dev.langchain4j.model.chat.ChatModel;
+import dev.langchain4j.model.embedding.EmbeddingModel;
+import dev.langchain4j.model.embedding.onnx.bgesmallenv15.BgeSmallEnV15EmbeddingModel;
 import dev.langchain4j.model.google.genai.GoogleGenAiChatModel;
 import dev.langchain4j.rag.content.retriever.EmbeddingStoreContentRetriever;
 import dev.langchain4j.service.AiServices;
@@ -30,23 +32,39 @@ public class Test5Rag1 {
         Document document =
                 FileSystemDocumentLoader.loadDocument("infos.txt");
 
+        EmbeddingModel embeddingModel =
+                new BgeSmallEnV15EmbeddingModel();
+
         InMemoryEmbeddingStore<TextSegment> embeddingStore =
                 new InMemoryEmbeddingStore<>();
 
-        EmbeddingStoreIngestor.ingest(document, embeddingStore);
+        EmbeddingStoreIngestor ingestor =
+                EmbeddingStoreIngestor.builder()
+                        .embeddingModel(embeddingModel)
+                        .embeddingStore(embeddingStore)
+                        .build();
+
+        ingestor.ingest(document);
 
         Assistant assistant = AiServices.builder(Assistant.class)
                 .chatModel(modele)
                 .chatMemory(MessageWindowChatMemory.withMaxMessages(20))
                 .contentRetriever(
-                        EmbeddingStoreContentRetriever.from(embeddingStore))
+                        EmbeddingStoreContentRetriever.builder()
+                                .embeddingStore(embeddingStore)
+                                .embeddingModel(embeddingModel)
+                                .build()
+                )
                 .build();
 
         String question1 = "Quelle est la capitale de la France ?";
+
         System.out.println("Question : " + question1);
         System.out.println("Reponse : " + assistant.chat(question1));
 
-        String question2 = "Pierre appelle son chat. Qu'est-ce qu'il pourrait dire ?";
+        String question2 =
+                "Pierre appelle son chat. Qu'est-ce qu'il pourrait dire ?";
+
         System.out.println("Question : " + question2);
         System.out.println("Reponse : " + assistant.chat(question2));
     }
